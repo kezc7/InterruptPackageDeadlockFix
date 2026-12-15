@@ -1,6 +1,6 @@
 # Builds InterruptPackageDeadlockFix in release through neutral paths (scripts\neutral-paths.ps1), runs its unit
 # tests, packages it as an installable mod and checks that the DLL holds no local paths (pdbpaths.py):
-#   dist/InterruptPackageDeadlockFix-<version>/SKSE/Plugins/InterruptPackageDeadlockFix.dll (+ readme)
+#   dist/InterruptPackageDeadlockFix-<version>/SKSE/Plugins/InterruptPackageDeadlockFix.dll (+ readme, licence, third-party notices)
 #   dist/InterruptPackageDeadlockFix-<version>.zip
 # The version comes from set_version() in xmake.lua.
 # Run from PowerShell 7:  pwsh -File scripts\package.ps1
@@ -72,6 +72,7 @@ Copy-Item $dll $plugins
 Copy-Item (Join-Path $root "release\$name-readme.txt") $plugins
 Copy-Item (Join-Path $root 'LICENSE') (Join-Path $plugins 'InterruptPackageDeadlockFix-LICENSE.txt')
 Copy-Item (Join-Path $root 'EXCEPTIONS.md') (Join-Path $plugins 'InterruptPackageDeadlockFix-EXCEPTIONS.md')
+Copy-Item (Join-Path $root 'THIRD_PARTY_NOTICES.txt') (Join-Path $plugins 'InterruptPackageDeadlockFix-THIRD_PARTY_NOTICES.txt')
 
 $zip = Join-Path $root "dist\$name-$version.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }

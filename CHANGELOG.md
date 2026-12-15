@@ -6,6 +6,7 @@
 - **On 1.7.104 the plugin loads and changes nothing.** It patches nothing, uses no Address Library ID, and logs `1.7.104: the game fixes this deadlock itself; nothing patched`. Declining there would have put it in SKSE's "failed to load" dialog. 1.6.1170 and 1.5.97 work exactly as in 1.1.0.
 - The readme now says that on another version SKSE's own log, not the plugin's, records it as not loaded.
 - Release builds go through neutral paths (`scripts/neutral-paths.ps1`), with Visual Studio 2022, from an empty build folder, using only packages already installed, and `scripts/package.ps1` refuses a DLL with a local path in it.
+- The zip carries the third-party notices (`InterruptPackageDeadlockFix-THIRD_PARTY_NOTICES.txt`): CommonLibSSE-NG, and spdlog, DirectXTK and DirectXMath through it.
 
 **Tested in game on 1.7.104:** it loads, logs the line above, patches nothing, and SKSE shows no dialog.
 

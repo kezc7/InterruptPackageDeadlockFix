@@ -8,7 +8,7 @@ An SKSE plugin that fixes a vanilla engine **freeze** (a deadlock) in Skyrim Ann
 
 | | |
 |---|---|
-| Skyrim | **AE 1.6.1170** or **SE 1.5.97** (Steam). Any other runtime is refused, and the plugin changes nothing there. |
+| Skyrim | **AE 1.6.1170** or **SE 1.5.97** (Steam). On 1.7.104 it loads and changes nothing ([below](#requirements)). Any other runtime is refused, and the plugin changes nothing there. |
 | [SKSE64](https://skse.silverlock.org/) | The build for your game: 2.2.6 for 1.6.1170, 2.0.20 for 1.5.97. |
 | [Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444) | The file for your game: "All in one (Anniversary Edition)" for 1.6.1170, "All in one (Special Edition)" for 1.5.97. |
 
@@ -18,7 +18,7 @@ An SKSE plugin that fixes a vanilla engine **freeze** (a deadlock) in Skyrim Ann
 
 ## Installation
 
-**Mod Organizer 2:** *Install a new mod from archive*, pick `InterruptPackageDeadlockFix-1.1.0.zip`, enable it in the left pane, and launch through SKSE (`skse64_loader.exe`).
+**Mod Organizer 2:** *Install a new mod from archive*, pick the downloaded zip, enable it in the left pane, and launch through SKSE (`skse64_loader.exe`).
 
 **Vortex:** drag the zip onto the *Mods* page (or *Install From File*), enable it and deploy. Launch through SKSE.
 
@@ -89,10 +89,12 @@ xmake build -y InterruptPackageDeadlockFix
 xmake build -y callsite-tests && xmake run callsite-tests
 ```
 
-`scripts\package.ps1` builds the plugin, runs the tests and writes `dist\InterruptPackageDeadlockFix-<version>.zip`.
+`pwsh -File scripts\package.ps1` (PowerShell 7) builds the plugin through neutral paths, runs the tests and writes `dist\InterruptPackageDeadlockFix-<version>.zip`. It refuses to start if a locked package isn't installed, so it never downloads.
 
 - [docs/TECHNICAL.md](docs/TECHNICAL.md): the deadlock, the fix and its analysis
 
 ## Licence
 
 GPL-3.0-or-later with the Modding Exception: see [LICENSE](LICENSE) and [EXCEPTIONS.md](EXCEPTIONS.md). These are the same terms as [CommonLibSSE-NG](https://github.com/alandtse/CommonLibSSE-NG), which Interrupt Package Deadlock Fix is built with. Source: https://github.com/kezc7/InterruptPackageDeadlockFix
+
+The DLL is built with CommonLibSSE-NG 7.0.0 and, through it, spdlog, DirectXTK and DirectXMath (MIT). Their notices are in `THIRD_PARTY_NOTICES.txt`.
