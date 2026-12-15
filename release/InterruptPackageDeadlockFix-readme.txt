@@ -21,8 +21,9 @@ released. The NPC is kept safely in memory until then. Nothing else in the
 game is changed.
 
 SAFETY
-- Runs only on Skyrim 1.6.1170 and 1.5.97; on any other version it does nothing and
-  says so in its log.
+- Runs only on Skyrim 1.6.1170 and 1.5.97. On any other version it does
+  nothing: SKSE lists it as incompatible in skse64.log, and the game is
+  unchanged.
 - Both patched spots are checked byte for byte first. If either isn't
   exactly what is expected (e.g. another mod changed it), neither is
   patched, and the log says why.
@@ -42,6 +43,12 @@ Documents\My Games\Skyrim Special Edition\SKSE\InterruptPackageDeadlockFix.log
 - "not installed: ...": the reason follows; nothing was changed.
 No log at all? Look for "InterruptPackageDeadlockFix" in skse64.log in the
 same folder.
+
+SKYRIM 1.7.104: NOT NEEDED
+Skyrim 1.7.104 doesn't have this freeze: the game now takes the player's lock
+for writing before it reads it there, so cancelling the package can't wait
+on itself. If you install this on 1.7.104 anyway, it does nothing and causes
+no problem: SKSE lists it as incompatible and nothing in the game is changed.
 
 Not for Skyrim VR, GOG or other versions. SE 1.5.97 support is new in 1.1.0.
 

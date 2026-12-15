@@ -89,6 +89,22 @@ The function makes a third `EndInterruptPackage` call (AE `+0x7FE`, SE `+0x848`)
 
 These results come from function dumps of the running game (AE: 41331, 37474, 39187, 39803, 20164; SE: 40321, 36475), read with the probe and disassembled offline.
 
+## AE 1.7.104: not needed
+
+1.7.104 uses 1.6.1170's Address Library IDs. On 2026-12-15 both games' decrypted code was copied from the running processes (read-only), and each function was disassembled from both copies with every call and data target named by its Address Library ID. In the 1.6.1170 copy, this fix's own two patched calls were put back to `call 37474` first.
+
+`41331` on 1.7.104 is `0x918` bytes (1.6.1170: `0x8E8`). The difference is one change:
+
+| | AE 1.6.1170 | AE 1.7.104 |
+|---|---|---|
+| Before the walk | `mov rcx,[player]; add rcx,0x88; call LockForRead` (`+0xB1`, `+0xC3`) | `mov rcx,[player]; add rcx,0x88; call LockForWrite` (`+0xB1`, `+0xC3`), **then** the same `LockForRead` (`+0xC9`, `+0xDB`) |
+| After the walk | `UnlockForRead` (`+0x503`) | `UnlockForRead` (`+0x523`), then `UnlockForWrite` (`+0x532`) |
+| `EndInterruptPackage` calls | `+0x171`, `+0x36F`, `+0x7FE` | `+0x191`, `+0x38F`, `+0x82E` (the same three, `0x20` and `0x30` later) |
+
+Everything else in `41331` is the same, apart from stack slots that moved by 8 to make room for the saved lock. `39187`, `39803` and `20164` are the same instructions; `20164` still write-locks `ref+0x88`. `37474` gained one branch (`cmp r15b, 0x26`) and is otherwise the same. `LockForRead` and `LockForWrite` are the same code on both builds: if the calling thread is the writer, each only increments the count.
+
+So on 1.7.104 the AI pass is the player lock's writer for the whole walk. When ending the package reaches `20164`, its `LockForWrite` sees this thread as the writer and nests instead of waiting: the thread can't wait on itself. The freeze this plugin fixes isn't in 1.7.104, so the plugin doesn't support it. On 1.7.104 `SKSEPlugin_Load` declines before `SKSE::Init`, so nothing is patched and SKSE logs it as incompatible.
+
 ## Verification status
 
 | Kind | What |

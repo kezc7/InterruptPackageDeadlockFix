@@ -14,6 +14,8 @@ An SKSE plugin that fixes a vanilla engine **freeze** (a deadlock) in Skyrim Ann
 
 **Not supported:** Skyrim VR, GOG, and every other runtime (1.6.640, 1.6.1130 and so on). The patched code was only checked against 1.6.1170 and 1.5.97. One DLL covers both.
 
+**Not needed on 1.7.104.** Skyrim 1.7.104 doesn't have this freeze: the AI pass now takes the player's lock for writing before it reads it, and the game's lock lets its writer take it again, so ending the package can't wait on itself ([docs/TECHNICAL.md](docs/TECHNICAL.md#ae-17104-not-needed)). If it is installed on 1.7.104 anyway, it does nothing and causes no problem: it declines at load, before it does anything, so SKSE lists it as incompatible and nothing in the game is changed.
+
 ## Installation
 
 **Mod Organizer 2:** *Install a new mod from archive*, pick `InterruptPackageDeadlockFix-1.1.0.zip`, enable it in the left pane, and launch through SKSE (`skse64_loader.exe`).

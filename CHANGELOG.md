@@ -6,6 +6,9 @@
 - The log names the function as well as the offset (`41331+0x171`, `40321+0x172`).
 - The third `EndInterruptPackage` call in the same function (AE `+0x7FE`, SE `+0x848`) is deliberately left alone. It holds the actor's own read lock, not the player's (see `docs/TECHNICAL.md`).
 - Unit tests for the 1.5.97 call sites.
+- **Skyrim 1.7.104 doesn't need this fix**, so it isn't supported there. Its AI pass takes the player's lock for writing before it reads it, and the game's lock is re-entrant for its writer, so ending the package nests instead of waiting on itself. This was found by comparing the code of both running games (`docs/TECHNICAL.md`). On 1.7.104 the plugin declines at load and changes nothing.
+- The readme now says that on another version SKSE's own log, not the plugin's, records it as not loaded.
+- Release builds go through neutral paths (`scripts/neutral-paths.ps1`), with Visual Studio 2022, from an empty build folder, using only packages already installed, and `scripts/package.ps1` refuses a DLL with a local path in it.
 
 ## 1.0.1 (2026-10-11)
 
