@@ -14,7 +14,7 @@ An SKSE plugin that fixes a vanilla engine **freeze** (a deadlock) in Skyrim Ann
 
 **Not supported:** Skyrim VR, GOG, and every other runtime (1.6.640, 1.6.1130 and so on). The patched code was only checked against 1.6.1170 and 1.5.97. One DLL covers both.
 
-**Not needed on 1.7.104.** Skyrim 1.7.104 doesn't have this freeze: the AI pass now takes the player's lock for writing before it reads it, and the game's lock lets its writer take it again, so ending the package can't wait on itself ([docs/TECHNICAL.md](docs/TECHNICAL.md#ae-17104-not-needed)). If it is installed on 1.7.104 anyway, it does nothing and causes no problem: it declines at load, before it does anything, so SKSE lists it as incompatible and nothing in the game is changed.
+**Not needed on 1.7.104.** Skyrim 1.7.104 doesn't have this freeze: the AI pass now takes the player's lock for writing before it reads it, and the game's lock lets its writer take it again, so ending the package can't wait on itself ([docs/TECHNICAL.md](docs/TECHNICAL.md#ae-17104-not-needed)). If it is installed on 1.7.104 anyway, it does nothing and causes no problem: from 1.1.1 it loads there, patches nothing, and writes `1.7.104: the game fixes this deadlock itself; nothing patched` to its log. (Declining would put it in SKSE's "failed to load" dialog, which asks the player to quit.)
 
 ## Installation
 
@@ -36,7 +36,7 @@ There's no ESP, no MCM and no configuration. It doesn't write to your save, so i
 
 ## Safety checks
 
-- **Runtime:** the plugin loads only on 1.6.1170 and 1.5.97. The SE loader is declined at query time for anything but 1.5.97, and VR is always declined. Other AE runtimes are declined at load, before the plugin does anything.
+- **Runtime:** the plugin patches only 1.6.1170 and 1.5.97. On 1.7.104 it loads and patches nothing. The SE loader is declined at query time for anything but 1.5.97, and VR is always declined. Other AE runtimes are declined at load, before the plugin does anything.
 - **Call sites:** before anything is written, both sites must be exactly `xor edx, edx; mov rcx, rbx; call <Actor::EndInterruptPackage>`. If either one isn't (another mod got there first, or the game is different), **neither** is patched and the log says why.
 - **Actor lifetime:** the NPC is held through the game's own reference count until the deferred call has run. If it has been deleted by then, the call is skipped.
 
@@ -64,6 +64,7 @@ Documents\My Games\Skyrim Special Edition\SKSE\InterruptPackageDeadlockFix.log
 
 | Log says | Meaning |
 |---|---|
+| `1.7.104: the game fixes this deadlock itself; nothing patched` | On 1.7.104, which doesn't need the fix. Nothing is changed. |
 | `installed at SkyrimSE+76C431 (41331+0x171 …)` and `… +0x36F …` (on 1.5.97: `40321+0x172` and `+0x36A`) | Working. Both sites are patched. |
 | `41331+0x171: deferred EndInterruptPackage #N for XXXXXXXX …` | The fix stepped in (shown for the first 20, then every 100th, per site). `XXXXXXXX` is the NPC's form ID. |
 | `skipped deferred EndInterruptPackage … deleted` | The NPC was deleted before the main thread got to it. This is harmless. |

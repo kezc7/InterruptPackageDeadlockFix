@@ -43,10 +43,20 @@
 // locks the reference whose handle the actor's extra data holds (the player,
 // for a follower), so it can only wait on itself if that is the actor
 // itself. See docs/TECHNICAL.md.
+//
+// 1.1.1: on AE 1.7.104 the plugin loads and changes nothing. That build's
+// 41331 write-locks the player's extra data before the read lock and holds
+// it for the whole walk; the lock is re-entrant for its writer, so 20164's
+// write lock nests and the thread can't wait on itself. Returning false
+// there would put the plugin in SKSE's "failed to load" dialog, so Load
+// says so in this plugin's log and returns true without patching or using
+// any Address Library ID. 1.6.1170 and 1.5.97 are unchanged.
 
 #include "pch.h"
 
 #include "CallSite.h"
+
+#include <spdlog/sinks/basic_file_sink.h>
 
 #include <atomic>
 #include <format>
@@ -56,8 +66,9 @@
 namespace
 {
     constexpr std::string_view kName = "InterruptPackageDeadlockFix";
-    constexpr REL::Version     kVersion{ 1, 1, 0, 0 };
+    constexpr REL::Version     kVersion{ 1, 1, 1, 0 };
     constexpr REL::Version     kRuntimeAE = SKSE::RUNTIME_SSE_1_6_1170;
+    constexpr REL::Version     kRuntimeAE17{ 1, 7, 104, 0 };  // has the game's own fix: nothing to patch
     constexpr REL::Version     kRuntimeSE = SKSE::RUNTIME_SSE_1_5_97;
 
     // The AI pass and its two calls made under the player's read lock.
@@ -211,6 +222,21 @@ extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadIn
     // rest -- before SKSE::Init, which would load the Address Library for
     // that runtime. (SKSE's own log records the plugin as not loaded.)
     const auto  runtime = a_skse->RuntimeVersion();
+    if (runtime == kRuntimeAE17) {
+        // The deadlock isn't in this build (see the header). Load, so SKSE
+        // shows no "failed to load" dialog, and touch nothing: not even
+        // SKSE::Init, which loads the Address Library, so a missing or
+        // mismatched one can't matter here. Only this plugin's log is set up.
+        if (auto path = SKSE::log::log_directory()) {
+            *path /= std::format("{}.log", kName);
+            auto log = std::make_shared<spdlog::logger>("global", std::make_shared<spdlog::sinks::basic_file_sink_mt>(path->string(), true));
+            log->flush_on(spdlog::level::info);
+            log->set_pattern("[%T.%e] [%=5t] [%L] %v");
+            log->info("{} {} loading on Skyrim 1.7.104", kName, kVersion.string("."));
+            log->info("1.7.104: the game fixes this deadlock itself; nothing patched");
+        }
+        return true;
+    }
     const auto* layout = runtime == kRuntimeAE ? &kLayoutAE :
                          runtime == kRuntimeSE ? &kLayoutSE :
                                                  nullptr;

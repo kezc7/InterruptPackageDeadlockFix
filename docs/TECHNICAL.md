@@ -22,7 +22,7 @@ Both sites were seen in debugger snapshots of a frozen game, with a follower in 
 ## The fix
 
 `SKSEPlugin_Load`:
-1. Refuses any runtime other than 1.6.1170 and 1.5.97 before `SKSE::Init` (which would load that runtime's Address Library). `UsesAddressLibrary` makes SKSE accept every AE runtime, as shown in SKSE's `PluginManager::checkPluginCompatibility`, so this check has to happen in the plugin. `SKSEPlugin_Query`, which only the SE and VR loaders call, accepts 1.5.97 and nothing else.
+1. Loads without patching on 1.7.104 (see "AE 1.7.104: not needed"). Refuses any other runtime than 1.6.1170 and 1.5.97 before `SKSE::Init` (which would load that runtime's Address Library). `UsesAddressLibrary` makes SKSE accept every AE runtime, as shown in SKSE's `PluginManager::checkPluginCompatibility`, so this check has to happen in the plugin. `SKSEPlugin_Query`, which only the SE and VR loaders call, accepts 1.5.97 and nothing else.
 2. Checks **both** sites before writing anything. The six bytes before each call must be `33 D2 48 8B CB E8`, and each `E8`'s rel32 must resolve to `37474`. If either check fails, nothing is patched. The check is `src/CallSite.h`, unit-tested in `tests/CallSiteTests.cpp` against the bytes above.
 3. Points the deferred call at `37474` (verified at both sites), then rewrites each `E8` with `SKSE::Trampoline::write_call<5>`. A 14-byte absolute-jump stub per site comes from SKSE's trampoline pool. The patch replaces exactly one 5-byte instruction, the `E8` call verified in step 2.
 
@@ -103,7 +103,7 @@ These results come from function dumps of the running game (AE: 41331, 37474, 39
 
 Everything else in `41331` is the same, apart from stack slots that moved by 8 to make room for the saved lock. `39187`, `39803` and `20164` are the same instructions; `20164` still write-locks `ref+0x88`. `37474` gained one branch (`cmp r15b, 0x26`) and is otherwise the same. `LockForRead` and `LockForWrite` are the same code on both builds: if the calling thread is the writer, each only increments the count.
 
-So on 1.7.104 the AI pass is the player lock's writer for the whole walk. When ending the package reaches `20164`, its `LockForWrite` sees this thread as the writer and nests instead of waiting: the thread can't wait on itself. The freeze this plugin fixes isn't in 1.7.104, so the plugin doesn't support it. On 1.7.104 `SKSEPlugin_Load` declines before `SKSE::Init`, so nothing is patched and SKSE logs it as incompatible.
+So on 1.7.104 the AI pass is the player lock's writer for the whole walk. When ending the package reaches `20164`, its `LockForWrite` sees this thread as the writer and nests instead of waiting: the thread can't wait on itself. The freeze this plugin fixes isn't in 1.7.104, so there is nothing to patch. From 1.1.1, on 1.7.104 `SKSEPlugin_Load` calls `SKSE::Init` (for the log only), writes `1.7.104: the game fixes this deadlock itself; nothing patched`, and returns `true` without patching or resolving any Address Library ID. It doesn't return `false`: SKSE 2.3 puts a plugin that declines at load in its "failed to load" dialog, which asks the player to quit. The version block is unchanged; `UsesAddressLibrary` already lets SKSE load it on 1.7.104.
 
 ## Verification status
 

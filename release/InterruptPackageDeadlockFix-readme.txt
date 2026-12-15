@@ -1,4 +1,4 @@
-Interrupt Package Deadlock Fix 1.1.0
+Interrupt Package Deadlock Fix 1.1.1
 Skyrim AE 1.6.1170 or SE 1.5.97 - needs SKSE64 and Address Library for SKSE
 Plugins (the files for your game version)
 
@@ -21,9 +21,9 @@ released. The NPC is kept safely in memory until then. Nothing else in the
 game is changed.
 
 SAFETY
-- Runs only on Skyrim 1.6.1170 and 1.5.97. On any other version it does
-  nothing: SKSE lists it as incompatible in skse64.log, and the game is
-  unchanged.
+- Patches only Skyrim 1.6.1170 and 1.5.97. On 1.7.104 it loads and
+  changes nothing (see below). On any other version it does nothing: SKSE
+  lists it as incompatible in skse64.log, and the game is unchanged.
 - Both patched spots are checked byte for byte first. If either isn't
   exactly what is expected (e.g. another mod changed it), neither is
   patched, and the log says why.
@@ -41,14 +41,17 @@ Documents\My Games\Skyrim Special Edition\SKSE\InterruptPackageDeadlockFix.log
 - "deferred EndInterruptPackage #N ...": the fix stepped in (the first 20
   times per spot, then every 100th).
 - "not installed: ...": the reason follows; nothing was changed.
+- "1.7.104: the game fixes this deadlock itself; nothing patched": on
+  1.7.104, which doesn't need this.
 No log at all? Look for "InterruptPackageDeadlockFix" in skse64.log in the
 same folder.
 
 SKYRIM 1.7.104: NOT NEEDED
 Skyrim 1.7.104 doesn't have this freeze: the game now takes the player's lock
 for writing before it reads it there, so cancelling the package can't wait
-on itself. If you install this on 1.7.104 anyway, it does nothing and causes
-no problem: SKSE lists it as incompatible and nothing in the game is changed.
+on itself. If you install this on 1.7.104 anyway, it loads, changes nothing
+and causes no problem; its log says "1.7.104: the game fixes this deadlock
+itself; nothing patched".
 
 Not for Skyrim VR, GOG or other versions. SE 1.5.97 support is new in 1.1.0.
 
