@@ -7,6 +7,8 @@
 - The readme now says that on another version SKSE's own log, not the plugin's, records it as not loaded.
 - Release builds go through neutral paths (`scripts/neutral-paths.ps1`), with Visual Studio 2022, from an empty build folder, using only packages already installed, and `scripts/package.ps1` refuses a DLL with a local path in it.
 
+**Tested in game on 1.7.104:** it loads, logs the line above, patches nothing, and SKSE shows no dialog.
+
 ## 1.1.0 (released on Nexus)
 
 - **Skyrim SE 1.5.97 support**, in the same DLL. The AI pass is `40321` there, with the same two calls under the player's read lock at `+0x172` and `+0x36A`. They were found in a running 1.5.97 game with the probe in `tools/probe` and checked against AE's layout. The same byte checks, all-or-nothing install and exact version check apply.
