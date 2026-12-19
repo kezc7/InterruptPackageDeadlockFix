@@ -1,6 +1,10 @@
 # Changelog
 
-## 1.1.1 (unreleased)
+## 1.1.2 (2026-12-19)
+
+- Supports the GOG release of Skyrim AE (1.6.1179).
+
+## 1.1.1 (2026-12-16)
 
 - **Skyrim 1.7.104 doesn't need this fix.** Its AI pass takes the player's lock for writing before it reads it, and the game's lock is re-entrant for its writer, so ending the package nests instead of waiting on itself. This was found by comparing the code of both running games (`docs/TECHNICAL.md`).
 - **On 1.7.104 the plugin loads and changes nothing.** It patches nothing, uses no Address Library ID, and logs `1.7.104: the game fixes this deadlock itself; nothing patched`. Declining there would have put it in SKSE's "failed to load" dialog. 1.6.1170 and 1.5.97 work exactly as in 1.1.0.

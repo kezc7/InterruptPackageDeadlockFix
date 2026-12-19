@@ -22,7 +22,7 @@ Both sites were seen in debugger snapshots of a frozen game, with a follower in 
 ## The fix
 
 `SKSEPlugin_Load`:
-1. Loads without patching on 1.7.104 (see "AE 1.7.104: not needed"). Refuses any other runtime than 1.6.1170 and 1.5.97 before `SKSE::Init` (which would load that runtime's Address Library). `UsesAddressLibrary` makes SKSE accept every AE runtime, as shown in SKSE's `PluginManager::checkPluginCompatibility`, so this check has to happen in the plugin. `SKSEPlugin_Query`, which only the SE and VR loaders call, accepts 1.5.97 and nothing else.
+1. Loads without patching on 1.7.104 (see "AE 1.7.104: not needed"). Refuses any other runtime than 1.6.1170, 1.6.1179 (GOG; 1.6.1170's layout, see "GOG AE 1.6.1179") and 1.5.97 before `SKSE::Init` (which would load that runtime's Address Library). `UsesAddressLibrary` makes SKSE accept every AE runtime, as shown in SKSE's `PluginManager::checkPluginCompatibility`, so this check has to happen in the plugin. `SKSEPlugin_Query`, which only the SE and VR loaders call, accepts 1.5.97 and nothing else.
 2. Checks **both** sites before writing anything. The six bytes before each call must be `33 D2 48 8B CB E8`, and each `E8`'s rel32 must resolve to `37474`. If either check fails, nothing is patched. The check is `src/CallSite.h`, unit-tested in `tests/CallSiteTests.cpp` against the bytes above.
 3. Points the deferred call at `37474` (verified at both sites), then rewrites each `E8` with `SKSE::Trampoline::write_call<5>`. A 14-byte absolute-jump stub per site comes from SKSE's trampoline pool. The patch replaces exactly one 5-byte instruction, the `E8` call verified in step 2.
 
@@ -105,13 +105,27 @@ Everything else in `41331` is the same, apart from stack slots that moved by 8 t
 
 So on 1.7.104 the AI pass is the player lock's writer for the whole walk. When ending the package reaches `20164`, its `LockForWrite` sees this thread as the writer and nests instead of waiting: the thread can't wait on itself. The freeze this plugin fixes isn't in 1.7.104, so there is nothing to patch. From 1.1.1, on 1.7.104 `SKSEPlugin_Load` doesn't call `SKSE::Init` (which would load the Address Library); it opens its own log file, writes `1.7.104: the game fixes this deadlock itself; nothing patched`, and returns `true` without patching or resolving any Address Library ID. It doesn't return `false`: SKSE 2.3 puts a plugin that declines at load in its "failed to load" dialog, which asks the player to quit. The version block is unchanged; `UsesAddressLibrary` already lets SKSE load it on 1.7.104.
 
+## GOG AE 1.6.1179
+
+The GOG release's `SkyrimSE.exe` (1.6.1179) has no Steam wrapper, so on 2026-12-19 its code was read from the file on disk, with IDs from Address Library's `versionlib-1-6-1179-0.bin`. That bin is not a superset of 1.6.1170's, but `41331`, `37474` and `68233` are in it. `41331` is at RVA `0x76E4F0` and `37474` at `0x6767F0`, both `0x2230` later than on 1.6.1170.
+
+| | AE 1.6.1170 | GOG AE 1.6.1179 |
+|---|---|---|
+| Before the walk | `mov rcx,[player]; add rcx,0x88; call LockForRead` (`+0xB1`, `+0xC3`) | The same: `mov rcx,[403521]` at `+0xB1`, `add rcx,0x88`, `call 68233` (`LockForRead`) at `+0xC3`. No write lock first, unlike 1.7.104 |
+| `EndInterruptPackage` calls | `+0x171`, `+0x36F`, `+0x7FE` | `+0x171`, `+0x36F`, `+0x7FE` |
+| The two patched sites | `33 D2 48 8B CB E8 8A 81 F0 FF`, `33 D2 48 8B CB E8 8C 7F F0 FF` | The same bytes (both functions moved by the same amount), each reaching `37474` |
+
+So the deadlock path is there on 1.6.1179, and the plugin treats it as 1.6.1170: the same layout, the same live checks of both sites before either is patched. `39187`, `39803` and `20164` were not compared on 1.6.1179: the 1.6.1170 exe on disk is encrypted, so there is no 1.6.1170 copy to compare them with offline. The write lock they reach is what makes this a deadlock; it hasn't been seen on 1.6.1179.
+
+`SKSEPlugin_Load` compares the version SKSE reports, which on GOG is `1.6.1179.1` (packed `010649B1`; the last part is SKSE's runtime type, 1 = GOG). The version block is unchanged: `UsesAddressLibrary` already lets SKSE load the plugin there. The log's first line gives the exe's own version, `1.6.1179.0`, which also picks the Address Library file.
+
 ## Verification status
 
 | Kind | What |
 |---|---|
 | Source review | All of `src/`, plus the CommonLib parts it uses: `SKSE::Init`, `TaskInterface`, `Trampoline::write_call`, `BSHandleRefObject`. |
-| Static verification | The code bytes at both sites and their callers in 1.6.1170 (above). SKSE 2.2.6's compatibility check (`PluginManager.cpp`). The built DLL's `SKSEPlugin_Version` block (`versionIndependence = 0x5`). |
+| Static verification | The code bytes at both sites and their callers in 1.6.1170 (above), and in GOG 1.6.1179 from its exe on disk. SKSE 2.2.6's compatibility check (`PluginManager.cpp`). The built DLL's `SKSEPlugin_Version` block (`versionIndependence = 0x5`). |
 | Probe (log-only, in game) | Every caller of `EndInterruptPackage` on AE 1.6.1170 and SE 1.5.97, with lock timelines. Only 41331 / 40321 call it under a read lock taken just before. Function dumps for the analysis above. |
-| Unit tests | `callsite-tests`: 12 checks (AE and SE sites), all passing. |
+| Unit tests | `callsite-tests`: all passing (AE, GOG and SE sites). |
 | Debugger | The two freeze snapshots that found the freeze, taken with the development builds. |
 | In game | 1.0.0 installs at both sites on 1.6.1170 (2026-10-11), and players report the freeze is gone. 1.1.0 on 1.5.97: released as an optional file on 2026-10-17. 1.1.1 on 1.7.104 (2026-12-15): loads, writes its log line, patches nothing, and SKSE shows no dialog. |

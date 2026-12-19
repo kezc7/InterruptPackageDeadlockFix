@@ -45,6 +45,12 @@ namespace
 
     static_assert(sizeof(kSite172SE) == CallSite::kWindow);
     static_assert(sizeof(kSite36ASE) == CallSite::kWindow);
+
+    // GOG AE 1.6.1179: 41331 = 0x76E4F0, 37474 = 0x6767F0 (versionlib-1-6-1179-0.bin),
+    // read from its SkyrimSE.exe on disk. Both moved by 0x2230, so the two
+    // windows are 1.6.1170's bytes exactly (kSite171, kSite36F).
+    constexpr std::uintptr_t kFunctionGOG = kBase + 0x76E4F0;  // 41331
+    constexpr std::uintptr_t kTargetGOG = kBase + 0x6767F0;    // 37474
 }
 
 int main()
@@ -56,6 +62,9 @@ int main()
     Check(Verify(kSite36F, kFunction + 0x36F, kTarget) == Result::kOk, "+0x36F as shipped in 1.6.1170 verifies");
     Check(Verify(kSite172SE, kFunctionSE + 0x172, kTargetSE) == Result::kOk, "SE +0x172 as shipped in 1.5.97 verifies");
     Check(Verify(kSite36ASE, kFunctionSE + 0x36A, kTargetSE) == Result::kOk, "SE +0x36A as shipped in 1.5.97 verifies");
+    Check(Verify(kSite171, kFunctionGOG + 0x171, kTargetGOG) == Result::kOk, "GOG +0x171 as shipped in 1.6.1179 verifies (1.6.1170's bytes)");
+    Check(Verify(kSite36F, kFunctionGOG + 0x36F, kTargetGOG) == Result::kOk, "GOG +0x36F as shipped in 1.6.1179 verifies (1.6.1170's bytes)");
+    Check(Verify(kSite171, kFunctionGOG + 0x171, kTarget) == Result::kWrongTarget, "GOG site against 1.6.1170's EndInterruptPackage: wrong target");
     Check(Verify(kSite172SE, kFunctionSE + 0x172, kTarget) == Result::kWrongTarget, "SE bytes against AE's EndInterruptPackage: wrong target");
     Check(Verify(kSite171, kFunctionSE + 0x172, kTargetSE) == Result::kWrongTarget, "AE bytes at the SE site: wrong target");
 

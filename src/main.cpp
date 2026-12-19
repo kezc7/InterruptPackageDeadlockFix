@@ -1,4 +1,4 @@
-// Interrupt Package Deadlock Fix (Skyrim AE 1.6.1170 and SE 1.5.97, SKSE).
+// Interrupt Package Deadlock Fix (Skyrim AE 1.6.1170, GOG AE 1.6.1179 and SE 1.5.97, SKSE).
 //
 // A vanilla engine deadlock, traced in the author's game on 2026-10-06 (Wayframe's
 // lock tracer, then a debugger snapshot of the frozen process):
@@ -51,6 +51,15 @@
 // there would put the plugin in SKSE's "failed to load" dialog, so Load
 // says so in this plugin's log and returns true without patching or using
 // any Address Library ID. 1.6.1170 and 1.5.97 are unchanged.
+//
+// 1.1.2 (2026-12-19): GOG AE 1.6.1179 as well, with 1.6.1170's layout. Its
+// exe has no Steam wrapper, so its code was read from disk, with the IDs from
+// versionlib-1-6-1179-0.bin: 41331 takes the player's read lock at +0xC3
+// (68233 on the player singleton + 0x88), and the two calls at +0x171 and
+// +0x36F are the same "xor edx, edx; mov rcx, rbx; call 37474", byte for
+// byte (41331 and 37474 moved by the same amount); the third call is at
+// +0x7FE, as on 1.6.1170. So the deadlock is there, unlike on 1.7.104, and
+// the same install checks run live.
 
 #include "pch.h"
 
@@ -66,8 +75,12 @@
 namespace
 {
     constexpr std::string_view kName = "InterruptPackageDeadlockFix";
-    constexpr REL::Version     kVersion{ 1, 1, 1, 0 };
+    constexpr REL::Version     kVersion{ 1, 1, 2, 0 };
     constexpr REL::Version     kRuntimeAE = SKSE::RUNTIME_SSE_1_6_1170;
+    // GOG 1.6.1179, 1.6.1170's layout. GOG's SKSE reports it as 1.6.1179.1 (010649B1): the last
+    // part is its runtime type, 1 = GOG. (CommonLib's SKSE::RUNTIME_1_6_1179 is 1.6.1179.0, which
+    // it never reports.) The exe's own version, and so the Address Library file, is 1.6.1179.0.
+    constexpr REL::Version     kRuntimeAEGOG{ 1, 6, 1179, 1 };
     constexpr REL::Version     kRuntimeAE17{ 1, 7, 104, 0 };  // has the game's own fix: nothing to patch
     constexpr REL::Version     kRuntimeSE = SKSE::RUNTIME_SSE_1_5_97;
 
@@ -218,7 +231,7 @@ SKSE_EXPORT bool SKSEPlugin_Query(const SKSE::QueryInterface* a_skse, SKSE::Plug
 extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface* a_skse)
 {
     // UsesAddressLibrary makes SKSE accept any AE runtime; the offsets and
-    // bytes here were only checked on 1.6.1170 and 1.5.97, so refuse the
+    // bytes here were only checked on 1.6.1170, 1.6.1179 and 1.5.97, so refuse the
     // rest -- before SKSE::Init, which would load the Address Library for
     // that runtime. (SKSE's own log records the plugin as not loaded.)
     const auto  runtime = a_skse->RuntimeVersion();
@@ -237,7 +250,7 @@ extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadIn
         }
         return true;
     }
-    const auto* layout = runtime == kRuntimeAE ? &kLayoutAE :
+    const auto* layout = runtime == kRuntimeAE || runtime == kRuntimeAEGOG ? &kLayoutAE :
                          runtime == kRuntimeSE ? &kLayoutSE :
                                                  nullptr;
     if (!layout) {

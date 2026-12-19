@@ -1,5 +1,6 @@
-Interrupt Package Deadlock Fix 1.1.1
-Skyrim AE 1.6.1170 or SE 1.5.97 - needs SKSE64 and Address Library for SKSE
+Interrupt Package Deadlock Fix 1.1.2
+Skyrim AE 1.6.1170, AE 1.6.1179 (GOG) or SE 1.5.97 - needs SKSE64 and
+Address Library for SKSE
 Plugins (the files for your game version)
 
 Fixes a freeze in the vanilla engine (a deadlock), often seen with a
@@ -21,7 +22,7 @@ released. The NPC is kept safely in memory until then. Nothing else in the
 game is changed.
 
 SAFETY
-- Patches only Skyrim 1.6.1170 and 1.5.97. On 1.7.104 it loads and
+- Patches only Skyrim 1.6.1170, 1.6.1179 (GOG) and 1.5.97. On 1.7.104 it loads and
   changes nothing (see below). On any other version it does nothing: SKSE
   lists it as incompatible in skse64.log, and the game is unchanged.
 - Both patched spots are checked byte for byte first. If either isn't
@@ -53,7 +54,8 @@ on itself. If you install this on 1.7.104 anyway, it loads, changes nothing
 and causes no problem; its log says "1.7.104: the game fixes this deadlock
 itself; nothing patched".
 
-Not for Skyrim VR, GOG or other versions. SE 1.5.97 support is new in 1.1.0.
+Not for Skyrim VR, older GOG releases or other versions. SE 1.5.97 support is
+new in 1.1.0, GOG AE 1.6.1179 support in 1.1.2.
 
 GPL-3.0-or-later with the Modding Exception (InterruptPackageDeadlockFix-LICENSE.txt
 and InterruptPackageDeadlockFix-EXCEPTIONS.md). Source and technical notes:
