@@ -115,7 +115,7 @@ The GOG release's `SkyrimSE.exe` (1.6.1179) has no Steam wrapper, so on 2026-12-
 | `EndInterruptPackage` calls | `+0x171`, `+0x36F`, `+0x7FE` | `+0x171`, `+0x36F`, `+0x7FE` |
 | The two patched sites | `33 D2 48 8B CB E8 8A 81 F0 FF`, `33 D2 48 8B CB E8 8C 7F F0 FF` | The same bytes (both functions moved by the same amount), each reaching `37474` |
 
-So the deadlock path is there on 1.6.1179, and the plugin treats it as 1.6.1170: the same layout, the same live checks of both sites before either is patched. `39187`, `39803` and `20164` were not compared on 1.6.1179: the 1.6.1170 exe on disk is encrypted, so there is no 1.6.1170 copy to compare them with offline. The write lock they reach is what makes this a deadlock; it hasn't been seen on 1.6.1179.
+So the deadlock path is there on 1.6.1179, and the plugin treats it as 1.6.1170: the same layout, the same live checks of both sites before either is patched. `39187`, `39803` and `20164` were not compared on 1.6.1179: the 1.6.1170 exe on disk is encrypted, so there is no 1.6.1170 copy to compare them with offline. The write lock they reach is what makes this a deadlock; it hasn't been seen on 1.6.1179. In the first play on 1.6.1179 (20 Dec 2026) both sites installed at `SkyrimSE+76E661` and `SkyrimSE+76E85F`, and each deferred one `EndInterruptPackage` call, both for the same NPC, so the patched calls do run there.
 
 `SKSEPlugin_Load` compares the version SKSE reports, which on GOG is `1.6.1179.1` (packed `010649B1`; the last part is SKSE's runtime type, 1 = GOG). The version block is unchanged: `UsesAddressLibrary` already lets SKSE load the plugin there. The log's first line gives the exe's own version, `1.6.1179.0`, which also picks the Address Library file.
 

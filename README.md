@@ -2,7 +2,7 @@
 
 An SKSE plugin that fixes a vanilla engine **freeze** (a deadlock) in Skyrim Anniversary Edition **1.6.1170**, its GOG release **1.6.1179**, and Special Edition **1.5.97**. It has mostly been seen with a follower in combat.
 
-> **Status:** on AE 1.6.1170, released since 1.0.0. The freeze and the fix were both traced with a debugger in a real game, and the fix has stepped in there. **SE 1.5.97 support is new in 1.1.0:** the same code was found and checked in a running 1.5.97 game, but it has had far less play there. **GOG AE 1.6.1179 support is new in 1.1.2:** the same code was found in the GOG exe, read from disk; it hasn't been played there yet. Reports from more setups are welcome. See [Known limitations](#known-limitations).
+> **Status:** on AE 1.6.1170, released since 1.0.0. The freeze and the fix were both traced with a debugger in a real game, and the fix has stepped in there. **SE 1.5.97 support is new in 1.1.0:** the same code was found and checked in a running 1.5.97 game, but it has had far less play there. **GOG AE 1.6.1179 support is new in 1.1.2:** the same code was found in the GOG exe, read from disk. In its first play there (about 20 minutes, 20 Dec 2026) both sites installed and the fix stepped in once at each, for the same NPC. Reports from more setups are welcome. See [Known limitations](#known-limitations).
 
 ## Requirements
 
