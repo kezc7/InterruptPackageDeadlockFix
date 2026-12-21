@@ -1,4 +1,5 @@
 // Interrupt Package Deadlock Fix (Skyrim AE 1.6.1170, GOG AE 1.6.1179 and SE 1.5.97, SKSE).
+// This build also runs on GOG AE 1.6.659: an experimental variant, labelled as such in its log.
 //
 // A vanilla engine deadlock, traced in the author's game on 2026-10-06 (Wayframe's
 // lock tracer, then a debugger snapshot of the frozen process):
@@ -60,6 +61,16 @@
 // byte (41331 and 37474 moved by the same amount); the third call is at
 // +0x7FE, as on 1.6.1170. So the deadlock is there, unlike on 1.7.104, and
 // the same install checks run live.
+//
+// 1.1.3 GOG 1.6.659 Experimental (2026-12-21): GOG AE 1.6.659 as well, in a
+// separate build, with 1.6.1170's layout. Read from its exe on disk with the
+// IDs from versionlib-1-6-659-0.bin: the whole of 41331 (0x8E8 bytes) is
+// 1.6.1179's code once calls and data are named by Address Library ID, so the
+// player's read lock is at +0xC3 and the two calls at +0x171 and +0x36F are
+// "xor edx, edx; mov rcx, rbx; call 37474" (their rel32s differ from
+// 1.6.1170's: 41331 and 37474 moved by different amounts; the live check
+// resolves the target). 37474 still calls 39187, and 39187, 39803 and 20164
+// are 1.6.1179's code, so the deadlock path is there.
 
 #include "pch.h"
 
@@ -75,12 +86,16 @@
 namespace
 {
     constexpr std::string_view kName = "InterruptPackageDeadlockFix";
-    constexpr REL::Version     kVersion{ 1, 1, 2, 0 };
+    constexpr REL::Version     kVersion{ 1, 1, 3, 0 };
+    constexpr std::string_view kVariant = "GOG 1.6.659 Experimental";
     constexpr REL::Version     kRuntimeAE = SKSE::RUNTIME_SSE_1_6_1170;
     // GOG 1.6.1179, 1.6.1170's layout. GOG's SKSE reports it as 1.6.1179.1 (010649B1): the last
     // part is its runtime type, 1 = GOG. (CommonLib's SKSE::RUNTIME_1_6_1179 is 1.6.1179.0, which
     // it never reports.) The exe's own version, and so the Address Library file, is 1.6.1179.0.
     constexpr REL::Version     kRuntimeAEGOG{ 1, 6, 1179, 1 };
+    // GOG 1.6.659, 1.6.1170's layout, the same way: GOG's SKSE 2.2.3 is expected to report it as
+    // 1.6.659.1 (01062931). The exe's own version, and so the Address Library file, is 1.6.659.0.
+    constexpr REL::Version     kRuntimeAEGOG659{ 1, 6, 659, 1 };
     constexpr REL::Version     kRuntimeAE17{ 1, 7, 104, 0 };  // has the game's own fix: nothing to patch
     constexpr REL::Version     kRuntimeSE = SKSE::RUNTIME_SSE_1_5_97;
 
@@ -231,7 +246,7 @@ SKSE_EXPORT bool SKSEPlugin_Query(const SKSE::QueryInterface* a_skse, SKSE::Plug
 extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface* a_skse)
 {
     // UsesAddressLibrary makes SKSE accept any AE runtime; the offsets and
-    // bytes here were only checked on 1.6.1170, 1.6.1179 and 1.5.97, so refuse the
+    // bytes here were only checked on 1.6.1170, 1.6.1179, 1.6.659 and 1.5.97, so refuse the
     // rest -- before SKSE::Init, which would load the Address Library for
     // that runtime. (SKSE's own log records the plugin as not loaded.)
     const auto  runtime = a_skse->RuntimeVersion();
@@ -245,19 +260,19 @@ extern "C" __declspec(dllexport) bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadIn
             auto log = std::make_shared<spdlog::logger>("global", std::make_shared<spdlog::sinks::basic_file_sink_mt>(path->string(), true));
             log->flush_on(spdlog::level::info);
             log->set_pattern("[%T.%e] [%=5t] [%L] %v");
-            log->info("{} {} loading on Skyrim 1.7.104", kName, kVersion.string("."));
+            log->info("{} {} ({}) loading on Skyrim 1.7.104", kName, kVersion.string("."), kVariant);
             log->info("1.7.104: the game fixes this deadlock itself; nothing patched");
         }
         return true;
     }
-    const auto* layout = runtime == kRuntimeAE || runtime == kRuntimeAEGOG ? &kLayoutAE :
+    const auto* layout = runtime == kRuntimeAE || runtime == kRuntimeAEGOG || runtime == kRuntimeAEGOG659 ? &kLayoutAE :
                          runtime == kRuntimeSE ? &kLayoutSE :
                                                  nullptr;
     if (!layout) {
         return false;
     }
     SKSE::Init(a_skse);
-    SKSE::log::info("{} {} loading on Skyrim {}", kName, kVersion.string("."), REL::Module::get().version().string("."));
+    SKSE::log::info("{} {} ({}) loading on Skyrim {}", kName, kVersion.string("."), kVariant, REL::Module::get().version().string("."));
     if (!Install(*layout)) {
         SKSE::log::error("the game is unchanged; the freeze this fixes can still happen");
     }

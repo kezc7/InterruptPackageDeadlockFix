@@ -22,7 +22,7 @@ Both sites were seen in debugger snapshots of a frozen game, with a follower in 
 ## The fix
 
 `SKSEPlugin_Load`:
-1. Loads without patching on 1.7.104 (see "AE 1.7.104: not needed"). Refuses any other runtime than 1.6.1170, 1.6.1179 (GOG; 1.6.1170's layout, see "GOG AE 1.6.1179") and 1.5.97 before `SKSE::Init` (which would load that runtime's Address Library). `UsesAddressLibrary` makes SKSE accept every AE runtime, as shown in SKSE's `PluginManager::checkPluginCompatibility`, so this check has to happen in the plugin. `SKSEPlugin_Query`, which only the SE and VR loaders call, accepts 1.5.97 and nothing else.
+1. Loads without patching on 1.7.104 (see "AE 1.7.104: not needed"). Refuses any other runtime than 1.6.1170, 1.6.1179 (GOG; 1.6.1170's layout, see "GOG AE 1.6.1179"), in the experimental 1.1.3 build 1.6.659 (GOG; the same layout, see "GOG AE 1.6.659") and 1.5.97 before `SKSE::Init` (which would load that runtime's Address Library). `UsesAddressLibrary` makes SKSE accept every AE runtime, as shown in SKSE's `PluginManager::checkPluginCompatibility`, so this check has to happen in the plugin. `SKSEPlugin_Query`, which only the SE and VR loaders call, accepts 1.5.97 and nothing else.
 2. Checks **both** sites before writing anything. The six bytes before each call must be `33 D2 48 8B CB E8`, and each `E8`'s rel32 must resolve to `37474`. If either check fails, nothing is patched. The check is `src/CallSite.h`, unit-tested in `tests/CallSiteTests.cpp` against the bytes above.
 3. Points the deferred call at `37474` (verified at both sites), then rewrites each `E8` with `SKSE::Trampoline::write_call<5>`. A 14-byte absolute-jump stub per site comes from SKSE's trampoline pool. The patch replaces exactly one 5-byte instruction, the `E8` call verified in step 2.
 
@@ -119,12 +119,29 @@ So the deadlock path is there on 1.6.1179, and the plugin treats it as 1.6.1170:
 
 `SKSEPlugin_Load` compares the version SKSE reports, which on GOG is `1.6.1179.1` (packed `010649B1`; the last part is SKSE's runtime type, 1 = GOG). The version block is unchanged: `UsesAddressLibrary` already lets SKSE load the plugin there. The log's first line gives the exe's own version, `1.6.1179.0`, which also picks the Address Library file.
 
+## GOG AE 1.6.659 (experimental build)
+
+1.1.3 - GOG 1.6.659 Experimental is a separate build for a GOG install downgraded to 1.6.659 (`SkyrimSE.exe` file version 1.6.659.0, SHA-256 `ed933efcf099e5bbe3c3bc812f9ca67717c991a92badf34c3d6f6037f7693c9e`). It has no Steam wrapper either, so on 2026-12-21 its code was read from disk, with IDs from Address Library v13's `versionlib-1-6-659-0.bin` (416,102 entries, not a superset of 1.6.1170's). `41331` (RVA `0x711EA0`), `37474` (`0x61A2D0`), `68233` and `403521` are in it.
+
+Because the 1.6.1179 exe is readable too, whole functions could be compared: each 1.6.659 function's rel32 calls and RIP-relative operands were pointed at the same targets' 1.6.1179 addresses (by Address Library ID, imports by name) and compared with the 1.6.1179 exe's bytes.
+
+| | GOG AE 1.6.659 |
+|---|---|
+| `41331`, all `0x8E8` bytes | 1.6.1179's code, byte for byte once re-pointed (61 operands). So: `mov rcx,[403521]` at `+0xB1`, `add rcx,0x88`, `call 68233` at `+0xC3`, no write lock first; `EndInterruptPackage` calls at `+0x171`, `+0x36F`, `+0x7FE` |
+| The two patched sites | `33 D2 48 8B CB E8 BA 82 F0 FF`, `33 D2 48 8B CB E8 BC 80 F0 FF`, each reaching `37474`. The setup bytes are 1.6.1170's; the rel32s differ because the two functions moved by different amounts, which the live check resolves |
+| `37474` (`EndInterruptPackage`) | 1.6.1179's code except one test: 1.6.659 reads a byte at `[400269]+0xDA5` where 1.6.1179 calls an accessor (`441532`) on the same singleton. Same arguments (`rcx` the actor, `dl` the flag), and it still calls `39187` |
+| `39187`, `39803`, `20164` | 1.6.1179's code, byte for byte once re-pointed |
+
+So the path to the freeze is there on 1.6.659 as on 1.6.1170 and 1.6.1179, and the plugin treats it as 1.6.1170: the same layout, the same live checks of both sites before either is patched. It hasn't been seen there, and this build hasn't been run there.
+
+`SKSEPlugin_Load` compares the version SKSE reports. GOG's SKSE for 1.6.659 is the 2.2.3 GOG build; by the 1.6.1179 rule (the runtime type, 1, in the last part) it is expected to report `1.6.659.1`, packed `01062931`. That SKSE build hasn't been read here: if it reports anything else, the plugin returns false before `SKSE::Init` and `skse64.log` says it was reported as incompatible during load. The version block is unchanged: `UsesAddressLibrary` already lets SKSE load the plugin there. The log's first line gives the exe's own version, `1.6.659.0`, which also picks the Address Library file. CommonLib takes its AE path for minor version 6 and loads `versionlib-1-6-659-0.bin` (format 2); the parts used here resolve no ID besides `41331` and `37474`.
+
 ## Verification status
 
 | Kind | What |
 |---|---|
 | Source review | All of `src/`, plus the CommonLib parts it uses: `SKSE::Init`, `TaskInterface`, `Trampoline::write_call`, `BSHandleRefObject`. |
-| Static verification | The code bytes at both sites and their callers in 1.6.1170 (above), and in GOG 1.6.1179 from its exe on disk. SKSE 2.2.6's compatibility check (`PluginManager.cpp`). The built DLL's `SKSEPlugin_Version` block (`versionIndependence = 0x5`). |
+| Static verification | The code bytes at both sites and their callers in 1.6.1170 (above), and in GOG 1.6.1179 and (experimental build) GOG 1.6.659 from their exes on disk. SKSE 2.2.6's compatibility check (`PluginManager.cpp`). The built DLL's `SKSEPlugin_Version` block (`versionIndependence = 0x5`). |
 | Probe (log-only, in game) | Every caller of `EndInterruptPackage` on AE 1.6.1170 and SE 1.5.97, with lock timelines. Only 41331 / 40321 call it under a read lock taken just before. Function dumps for the analysis above. |
 | Unit tests | `callsite-tests`: all passing (AE, GOG and SE sites). |
 | Debugger | The two freeze snapshots that found the freeze, taken with the development builds. |

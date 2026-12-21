@@ -1,6 +1,8 @@
-# Interrupt Package Deadlock Fix
+# Interrupt Package Deadlock Fix 1.1.3 - GOG 1.6.659 Experimental
 
-An SKSE plugin that fixes a vanilla engine **freeze** (a deadlock) in Skyrim Anniversary Edition **1.6.1170**, its GOG release **1.6.1179**, and Special Edition **1.5.97**. It has mostly been seen with a follower in combat.
+An SKSE plugin that fixes a vanilla engine **freeze** (a deadlock) in Skyrim Anniversary Edition **1.6.1170**, its GOG release **1.6.1179**, and Special Edition **1.5.97**. This build also runs on the older GOG release **1.6.659**. It has mostly been seen with a follower in combat.
+
+> **This build is experimental.** I made it for a GOG install downgraded to 1.6.659, for testing. On every other version it does exactly what 1.1.2 does; if you aren't on GOG 1.6.659, use 1.1.2. It is built for GOG 1.6.659 with SKSE 2.2.3 for GOG and Address Library for SKSE Plugins (the All in One / AE file, which has `versionlib-1-6-659-0.bin`). I checked the AI pass it patches, both call sites and the path to the freeze against the 1.6.659 `SkyrimSE.exe` on disk: the same code as 1.6.1170 and 1.6.1179, only placed differently ([docs/TECHNICAL.md](docs/TECHNICAL.md#gog-ae-16659-experimental-build)). I haven't run it in a game yet. Please send back `skse64.log` and `InterruptPackageDeadlockFix.log` from `Documents\My Games\Skyrim Special Edition GOG\SKSE\`.
 
 > **Status:** on AE 1.6.1170, released since 1.0.0. The freeze and the fix were both traced with a debugger in a real game, and the fix has stepped in there. **SE 1.5.97 support is new in 1.1.0:** the same code was found and checked in a running 1.5.97 game, but it has had far less play there. **GOG AE 1.6.1179 support is new in 1.1.2:** the same code was found in the GOG exe, read from disk; it hasn't been played there yet. Reports from more setups are welcome. See [Known limitations](#known-limitations).
 
@@ -8,11 +10,11 @@ An SKSE plugin that fixes a vanilla engine **freeze** (a deadlock) in Skyrim Ann
 
 | | |
 |---|---|
-| Skyrim | **AE 1.6.1170** (Steam), **AE 1.6.1179** (GOG) or **SE 1.5.97** (Steam). On 1.7.104 it loads and changes nothing ([below](#requirements)). Any other runtime is refused, and the plugin changes nothing there. |
-| [SKSE64](https://skse.silverlock.org/) | The build for your game: 2.2.6 for 1.6.1170, the 2.2.6 GOG build for 1.6.1179, 2.0.20 for 1.5.97. |
-| [Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444) | The file for your game: "All in one (Anniversary Edition)" for 1.6.1170 and 1.6.1179 (a version that includes `versionlib-1-6-1179-0.bin`), "All in one (Special Edition)" for 1.5.97. |
+| Skyrim | **AE 1.6.1170** (Steam), **AE 1.6.1179** (GOG), **AE 1.6.659** (GOG, this experimental build only) or **SE 1.5.97** (Steam). On 1.7.104 it loads and changes nothing ([below](#requirements)). Any other runtime is refused, and the plugin changes nothing there. |
+| [SKSE64](https://skse.silverlock.org/) | The build for your game: 2.2.6 for 1.6.1170, the 2.2.6 GOG build for 1.6.1179, the 2.2.3 GOG build for 1.6.659, 2.0.20 for 1.5.97. |
+| [Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444) | The file for your game: "All in one (Anniversary Edition)" for 1.6.1170, 1.6.1179 and 1.6.659 (a version that includes `versionlib-1-6-1179-0.bin`, or `versionlib-1-6-659-0.bin` for 1.6.659), "All in one (Special Edition)" for 1.5.97. |
 
-**Not supported:** Skyrim VR, older GOG releases, and every other runtime (1.6.640, 1.6.659, 1.6.1130 and so on). The patched code was only checked against 1.6.1170, 1.6.1179 and 1.5.97. One DLL covers all three.
+**Not supported:** Skyrim VR, other GOG releases, and every other runtime (1.6.640, 1.6.1130 and so on). The patched code was only checked against 1.6.1170, 1.6.1179, 1.6.659 (this build) and 1.5.97. One DLL covers all four.
 
 **Not needed on 1.7.104.** Skyrim 1.7.104 doesn't have this freeze: the AI pass now takes the player's lock for writing before it reads it, and the game's lock lets its writer take it again, so ending the package can't wait on itself ([docs/TECHNICAL.md](docs/TECHNICAL.md#ae-17104-not-needed)). If it is installed on 1.7.104 anyway, it does nothing and causes no problem: from 1.1.1 it loads there, patches nothing, and writes `1.7.104: the game fixes this deadlock itself; nothing patched` to its log. (Declining would put it in SKSE's "failed to load" dialog, which asks the player to quit.)
 
@@ -36,7 +38,7 @@ There's no ESP, no MCM and no configuration. It doesn't write to your save, so i
 
 ## Safety checks
 
-- **Runtime:** the plugin patches only 1.6.1170, 1.6.1179 and 1.5.97. On 1.7.104 it loads and patches nothing. The SE loader is declined at query time for anything but 1.5.97, and VR is always declined. Other AE runtimes are declined at load, before the plugin does anything.
+- **Runtime:** the plugin patches only 1.6.1170, 1.6.1179, 1.6.659 (this build) and 1.5.97. On 1.7.104 it loads and patches nothing. The SE loader is declined at query time for anything but 1.5.97, and VR is always declined. Other AE runtimes are declined at load, before the plugin does anything.
 - **Call sites:** before anything is written, both sites must be exactly `xor edx, edx; mov rcx, rbx; call <Actor::EndInterruptPackage>`. If either one isn't (another mod got there first, or the game is different), **neither** is patched and the log says why.
 - **Actor lifetime:** the NPC is held through the game's own reference count until the deferred call has run. If it has been deleted by then, the call is skipped.
 
@@ -65,7 +67,7 @@ Documents\My Games\Skyrim Special Edition\SKSE\InterruptPackageDeadlockFix.log
 | Log says | Meaning |
 |---|---|
 | `1.7.104: the game fixes this deadlock itself; nothing patched` | On 1.7.104, which doesn't need the fix. Nothing is changed. |
-| `installed at SkyrimSE+76C431 (41331+0x171 …)` and `… +0x36F …` (on GOG 1.6.1179: `SkyrimSE+76E661`, same IDs and offsets; on 1.5.97: `40321+0x172` and `+0x36A`) | Working. Both sites are patched. |
+| `installed at SkyrimSE+76C431 (41331+0x171 …)` and `… +0x36F …` (on GOG 1.6.1179: `SkyrimSE+76E661`, same IDs and offsets; on GOG 1.6.659: `SkyrimSE+712011` and `SkyrimSE+71220F`, same IDs and offsets; on 1.5.97: `40321+0x172` and `+0x36A`) | Working. Both sites are patched. |
 | `41331+0x171: deferred EndInterruptPackage #N for XXXXXXXX …` | The fix stepped in (shown for the first 20, then every 100th, per site). `XXXXXXXX` is the NPC's form ID. |
 | `skipped deferred EndInterruptPackage … deleted` | The NPC was deleted before the main thread got to it. This is harmless. |
 | `not installed: 41331+0x… doesn't match` (or `40321+0x…`) / `doesn't go to Actor::EndInterruptPackage` | Another mod patched the same spot first. Nothing was changed. Please report the mod. |

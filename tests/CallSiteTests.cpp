@@ -51,6 +51,16 @@ namespace
     // windows are 1.6.1170's bytes exactly (kSite171, kSite36F).
     constexpr std::uintptr_t kFunctionGOG = kBase + 0x76E4F0;  // 41331
     constexpr std::uintptr_t kTargetGOG = kBase + 0x6767F0;    // 37474
+
+    // GOG AE 1.6.659 (experimental build): 41331 = 0x711EA0, 37474 = 0x61A2D0
+    // (versionlib-1-6-659-0.bin), read from its SkyrimSE.exe on disk. The two
+    // moved by different amounts, so the setup is the same and the rel32s differ.
+    constexpr std::uintptr_t kFunctionGOG659 = kBase + 0x711EA0;  // 41331
+    constexpr std::uintptr_t kTargetGOG659 = kBase + 0x61A2D0;    // 37474
+    constexpr std::uint8_t kSite171GOG659[] = { 0x33, 0xD2, 0x48, 0x8B, 0xCB, 0xE8, 0xBA, 0x82, 0xF0, 0xFF };
+    constexpr std::uint8_t kSite36FGOG659[] = { 0x33, 0xD2, 0x48, 0x8B, 0xCB, 0xE8, 0xBC, 0x80, 0xF0, 0xFF };
+    static_assert(sizeof(kSite171GOG659) == CallSite::kWindow);
+    static_assert(sizeof(kSite36FGOG659) == CallSite::kWindow);
 }
 
 int main()
@@ -65,6 +75,10 @@ int main()
     Check(Verify(kSite171, kFunctionGOG + 0x171, kTargetGOG) == Result::kOk, "GOG +0x171 as shipped in 1.6.1179 verifies (1.6.1170's bytes)");
     Check(Verify(kSite36F, kFunctionGOG + 0x36F, kTargetGOG) == Result::kOk, "GOG +0x36F as shipped in 1.6.1179 verifies (1.6.1170's bytes)");
     Check(Verify(kSite171, kFunctionGOG + 0x171, kTarget) == Result::kWrongTarget, "GOG site against 1.6.1170's EndInterruptPackage: wrong target");
+    Check(Verify(kSite171GOG659, kFunctionGOG659 + 0x171, kTargetGOG659) == Result::kOk, "GOG 1.6.659 +0x171 as shipped verifies");
+    Check(Verify(kSite36FGOG659, kFunctionGOG659 + 0x36F, kTargetGOG659) == Result::kOk, "GOG 1.6.659 +0x36F as shipped verifies");
+    Check(Verify(kSite171, kFunctionGOG659 + 0x171, kTargetGOG659) == Result::kWrongTarget, "1.6.1170's bytes at the 1.6.659 site: wrong target");
+    Check(Verify(kSite171GOG659, kFunctionGOG659 + 0x171, kTargetGOG) == Result::kWrongTarget, "1.6.659 site against 1.6.1179's EndInterruptPackage: wrong target");
     Check(Verify(kSite172SE, kFunctionSE + 0x172, kTarget) == Result::kWrongTarget, "SE bytes against AE's EndInterruptPackage: wrong target");
     Check(Verify(kSite171, kFunctionSE + 0x172, kTargetSE) == Result::kWrongTarget, "AE bytes at the SE site: wrong target");
 
